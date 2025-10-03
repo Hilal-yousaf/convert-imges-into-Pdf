@@ -6,29 +6,167 @@
   <title>Image to PDF Converter</title>
 
   <!-- Google Font -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
 
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #6a11cb, #b91372);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+    }
+    .container {
+      background: #fff;
+      width: 100%;
+      max-width: 780px;
+      padding: 24px;
+      border-radius: 18px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 600;
+      background: linear-gradient(90deg, #6a11cb, #b91372);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    p { text-align: center; font-size: 14px; color: #555; margin-bottom: 20px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    input[type=file] {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px;
+      border: 2px dashed #b91372;
+      border-radius: 12px;
+      background: #faf7fd;
+      font-size: 14px;
+    }
+    button {
+      background: linear-gradient(135deg, #6a11cb, #b91372);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .thumb {
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid #f0e6f9;
+    }
+    footer { margin-top: 20px; text-align: center; font-size: 12px; color: #777; }
+  </style>
 </head>
 <body>
   <div class="container">
     <h1>Image to PDF Converter</h1>
-    <p>Select one or more images, then download them as a single PDF.</p>
+    <p>Works on PC & Mobile. Select one or more images to create a PDF.</p>
 
     <div class="controls">
       <input id="files" type="file" accept="image/*" multiple />
       <button id="toPdfBtn" disabled>Convert to PDF</button>
-      <label>
-        <input id="landscape" type="checkbox" />
-        Landscape
-      </label>
     </div>
 
     <div id="preview"></div>
-    <footer>copyWrite Muhammad Wahab | 2025</footer>
+    <footer>Mobile-Friendly © 2025</footer>
   </div>
 
- <scr src="script.js"></script>
+  <!-- jsPDF -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 
+  <script>
+    const filesInput = document.getElementById('files');
+    const previewDiv = document.getElementById('preview');
+    const toPdfBtn = document.getElementById('toPdfBtn');
+    let imagesData = [];
+
+    filesInput.addEventListener('change', handleFiles);
+    toPdfBtn.addEventListener('click', convertToPdf);
+
+    function handleFiles() {
+      previewDiv.innerHTML = '';
+      imagesData = [];
+      const files = Array.from(filesInput.files);
+      toPdfBtn.disabled = files.length === 0;
+
+      files.forEach((file) => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          const img = new Image();
+          img.onload = () => {
+            imagesData.push({ dataUrl, width: img.width, height: img.height });
+            const thumb = document.createElement('img');
+            thumb.src = dataUrl;
+            thumb.className = 'thumb';
+            previewDiv.appendChild(thumb);
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function convertToPdf() {
+      if (imagesData.length === 0) return;
+      toPdfBtn.disabled = true;
+      toPdfBtn.textContent = "Processing...";
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+
+      for (let i = 0; i < imagesData.length; i++) {
+        const resized = await resizeImage(imagesData[i].dataUrl, 800); // resize for phones
+        pdf.addImage(resized, 'JPEG', 10, 10, 190, 0);
+        if (i < imagesData.length - 1) pdf.addPage();
+      }
+
+      pdf.save("images.pdf");
+      toPdfBtn.disabled = false;
+      toPdfBtn.textContent = "Convert to PDF";
+    }
+
+    function resizeImage(dataUrl, maxSize) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+          else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = dataUrl;
+      });
+    }
+  </script>
 </body>
 </html>
