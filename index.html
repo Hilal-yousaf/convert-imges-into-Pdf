@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Image to PDF Converter</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+  <div class="container">
+    <h1>Image to PDF Converter</h1>
+    <p>Select one or more images, then download them as a single PDF.</p>
+
+    <div class="controls">
+      <input id="files" type="file" accept="image/*" multiple />
+      <button id="toPdfBtn" disabled>Convert to PDF</button>
+      <label>
+        <input id="landscape" type="checkbox" />
+        Landscape
+      </label>
+    </div>
+
+    <div id="preview"></div>
+    <footer>copyWrite Muhammad Wahab | 2025</footer>
+  </div>
+
+ <scr src="script.js"></script>
+
+</body>
+</html>
